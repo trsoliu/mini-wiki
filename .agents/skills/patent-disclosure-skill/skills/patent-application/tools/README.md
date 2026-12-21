@@ -1,0 +1,46 @@
+# 申请文件工具
+
+| 脚本 | 前缀 | 退出码 |
+|------|------|--------|
+| `material_gate.py` | `APPLICATION_GATE:` | 0 齐全；2 缺材料；1 用法错误 |
+| `audit_claims.py` | `APPLICATION_CLAIMS:` | 0 无 ERROR；1 有 ERROR |
+| `plan_figures.py` | `APPLICATION_FIG_PLAN:` | 0 无 ERROR；1 有 ERROR |
+| `check_numeral_register.py` | `APPLICATION_NUMERALS:` | 0 无 ERROR；1 有 ERROR |
+| `render_invention_figures.py` | `APPLICATION_FIG:` | 0 已出 SVG；PNG 失败不单独当致命（看 png_fail） |
+| `check_support.py` | `APPLICATION_SUPPORT:` | 0 无 ERROR；1 有 ERROR |
+| `compose_application_figure.py` | `APPLICATION_FIG:` | 0 已出 SVG（PNG 看 png=）；**仅实用新型 / 发明点名图**；外观禁用 |
+| `iteration_dialog_log.py` | `LOG_FILE=` | 0 已追加 |
+| `distill_ref.py` | `DISTILL_REF:` / `DISTILL_REF_STYLE:` / `DISTILL_REF_CASE:` / `DISTILL_REF_APPLY:` / `DISTILL_REF_BLOCK:` / `DISTILL_REF_SKIP:` / `DISTILL_REF_SUMMARY:` | 0 筛选完成（找不到或不适用只记 skip，不挡写作）；用法错误为 2 |
+| `check_design_views.py` | `VIEW_CHECK:` | 0 已写清单（不合格不挡交付） |
+| `emit_application_docx.py` | `DOCX:` / `APPLICATION_DOCX:` / `LATEX_DELIM:` | 0 全部写出；某文件行内公式写成普通括号则该文件 `DOCX: ok=0 reason=latex_delim`，总退出码 1 |
+| `emit_divisional_html.py` | `DIVISIONAL_HTML:` / `DIVISIONAL_HTML_ERROR:` | 0 已出单文件页；2 无核对稿、解析失败或 JS 语法检查不过 |
+
+```bash
+python skills/patent-application/tools/material_gate.py --case-dir outputs/{案件}
+python skills/patent-application/tools/render_invention_figures.py \
+  --plan outputs/patent-application/{案}/figures/invention_figures.yaml \
+  --out-dir outputs/patent-application/{案}/figures
+python skills/patent-application/tools/audit_claims.py outputs/patent-application/{案}/权利要求书.md
+python skills/patent-application/tools/plan_figures.py \
+  --claims outputs/patent-application/{案}/权利要求书.md \
+  --out outputs/patent-application/{案}/figures/figure_plan.yaml
+python skills/patent-application/tools/check_support.py --dir outputs/patent-application/{案}
+python skills/patent-application/tools/compose_application_figure.py \
+  --source <线稿或场景图> --fig 3 --out-dir outputs/patent-application/{案}/figures
+python skills/patent-application/tools/check_design_views.py \
+  --case-dir outputs/{案件} \
+  --out outputs/patent-application/{案}/视图检查清单.md
+python skills/patent-application/tools/emit_application_docx.py --dir outputs/patent-application/{案}
+python skills/patent-application/tools/emit_divisional_html.py --dir outputs/patent-application/{案}
+```
+
+`emit_divisional_html.py` 读同目录 `分案核对稿.md`，用本文件 `view_dict()` 把界面文案写进单文件 HTML。页面打开后不联网；生成时默认请求一次 GitHub 把 star / fork 数写进文件，离线加 `--offline`。Agent 不读 HTML。
+
+宣传语词库：`references/promo_terms.yaml`（`lexicon.py` 加载；权要与摘要共用）。增删词条不必改脚本。  
+`check_design_views.py` 与 `references/design_view_cnipa.md` 是交底包副本，禁止只改一边。测试 `tests/test_design_view_sync.py` 会比对。
+
+`distill_ref.py` 只读蒸馏档，不写任何文件。测试见 `tests/test_distill_ref.py`。
+
+```bash
+python skills/patent-application/tools/distill_ref.py --ref <档案目录或档案id> --type invention --stage application
+```
